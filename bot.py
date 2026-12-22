@@ -35,6 +35,7 @@ ARCHIVE = Path(os.getenv("COURSE_ARCHIVE", "course_materials.zip"))
 GUIDE_README = Path(os.getenv("GUIDE_README", "README_course.txt"))
 GUIDE_VIDEO = Path(os.getenv("GUIDE_VIDEO", "montage_changed_voice.mp4"))
 COURSE_CHANNEL = "https://t.me/+KnoETUlYDaY2YTUy"
+DOCS = [("🔒 Политика конфиденциальности", "privacy_policy.pdf"), ("📜 Публичная оферта", "public_offer.pdf"), ("📘 Пользовательское соглашение", "user_agreement.pdf"), ("↩️ Политика возврата средств", "refund_policy.pdf")]
 router = Router()
 DB = "groza_it.sqlite3"
 
@@ -51,6 +52,7 @@ def bottom_menu():
         keyboard=[
             [KeyboardButton(text="📚 Курсы"), KeyboardButton(text="👤 Профиль")],
             [KeyboardButton(text="💬 Поддержка"), KeyboardButton(text="🎁 Бонус и промокоды")],
+            [KeyboardButton(text="📄 Документация")],
         ], resize_keyboard=True, is_persistent=True
     )
 
@@ -111,6 +113,19 @@ async def support_menu(m: Message):
 async def bonus_menu(m: Message):
     await m.answer("🎁 Бонус и промокоды\n\nВыберите действие:", reply_markup=buttons([("🎁 Бонус", "bonus_info"), ("🔑 Промокод", "promo"), ("⬅️ В меню", "home")]))
 
+@router.message(F.text == "📄 Документация")
+async def documentation_menu(m: Message):
+    await m.answer("📄 Документация GROZA IT\n\nВыберите документ:", reply_markup=buttons([(name, f"doc:{filename}") for name, filename in DOCS]))
+
+@router.callback_query(F.data.startswith("doc:"))
+async def document_download(c: CallbackQuery):
+    filename = c.data.split(":", 1)[1]
+    if filename not in {item[1] for item in DOCS}: return await c.answer("Документ не найден", show_alert=True)
+    path = Path(filename)
+    if not path.exists(): return await c.answer("Документ временно недоступен", show_alert=True)
+    await c.message.answer_document(FSInputFile(path), caption="📄 Документ GROZA IT")
+    await c.answer()
+
 
 @router.callback_query(F.data == "support")
 async def support(c: CallbackQuery):
@@ -123,7 +138,7 @@ async def courses(c: CallbackQuery):
     text = """🐍 Python Developer\n\nПолный практический курс Python с нуля.\n\nЧто внутри:\n• основы Python и синтаксис;\n• переменные, условия, циклы и функции;\n• списки, словари, строки и файлы;\n• обработка ошибок и структура проектов;\n• практические задания после уроков;\n• 3 промежуточных проекта;\n• итоговый проект Task Manager.\n\nПосле курса вы сможете создавать программы, автоматизировать задачи, работать с данными и собирать собственные Python-проекты.\n\nСтоимость: 5 560 ₽\n\n🎁 После активации скидки вы получите HTML + CSS бесплатно."""
     await c.message.edit_text(
         text,
-        reply_markup=buttons(
+        reply_markup=profile_buttons(
             [("🎁 Активировать скидку 50%", "activate"), ("⬅️ В меню", "home")]
         ),
     )
@@ -344,9 +359,7 @@ async def profile(c: CallbackQuery):
     )
     await c.message.edit_text(
         f'👤 Профиль GROZA IT\n\nTelegram ID: {c.from_user.id}\nСтатус покупки: {"Оплачено" if u[0] else "Не оплачено"}\nБонус: {"активирован" if u[1] else "доступен"}',
-        reply_markup=buttons(
-            [("📦 Получить курс", "download"), ("🎬 Забрать гайд на курс", "download_guide"), ("⬅️ В меню", "home")]
-        ),
+        reply_markup=profile_buttons([("📦 Получить курс", "download"), ("⬅️ В меню", "home")]) if u[0] else buttons([("⬅️ В меню", "home")]),
     )
     await c.answer()
 
@@ -357,9 +370,9 @@ async def profile_menu(m: Message):
     status = "Оплачено" if u[0] else "Не оплачено"
     bonus_status = "активирован" if u[1] else "не активирован"
     text = f"👤 Профиль GROZA IT\n\nTelegram ID: {m.from_user.id}\nСтатус покупки: {status}\nБонус 50%: {bonus_status}\n\nПриобретённые курсы:\n{'Python Developer + HTML + CSS' if u[0] else 'Пока нет'}"
-    rows = [("📦 Получить курс", "download"), ("🎬 Забрать гайд на курс", "download_guide")] if u[0] else []
+    rows = [("📦 Получить курс", "download")] if u[0] else []
     rows.append(("⬅️ В меню", "home"))
-    await m.answer(text, reply_markup=profile_buttons(rows))
+    await m.answer(text, reply_markup=profile_buttons(rows) if u[0] else buttons(rows))
 
 
 @router.callback_query(F.data == "download")
