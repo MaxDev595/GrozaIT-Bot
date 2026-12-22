@@ -250,7 +250,9 @@ async def successful_payment(m: Message):
     x.execute("INSERT INTO payments(user_id,method,status) VALUES(?,?,?)", (m.from_user.id, "Telegram Stars", "paid"))
     x.execute("UPDATE users SET paid=1 WHERE id=?", (m.from_user.id,)); x.commit()
     await m.answer("✅ Оплата Stars подтверждена. Курс отправляется автоматически.")
-    await m.answer("✅ Оплата подтверждена!\n\nПереходите в закрытый канал GROZA IT — там вас уже ждут ZIP-архив курса, текстовый гайд и видео.\n\nНажмите кнопку ниже и заберите материалы:", reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="📚 Перейти в канал и забрать курс", url=COURSE_CHANNEL)]]))
+    await m.answer("✅ Оплата подтверждена! Отправляю ZIP-архив курса.")
+    await send_archive(m.bot, m.chat.id)
+    await m.answer("🎬 Текстовый гайд и видео находятся в закрытом канале:", reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="📚 Перейти в канал", url=COURSE_CHANNEL)]]))
 
 async def send_course_materials(target: Message):
     if not ARCHIVE.exists():
@@ -260,6 +262,11 @@ async def send_course_materials(target: Message):
         await target.answer_document(FSInputFile(GUIDE_README), caption="📄 Гайд по началу обучения")
     if GUIDE_VIDEO.exists():
         await target.answer_video(FSInputFile(GUIDE_VIDEO), caption="🎬 Видео-гайд по обучению")
+
+async def send_archive(bot: Bot, chat_id: int):
+    if not ARCHIVE.exists():
+        with zipfile.ZipFile(ARCHIVE, "w") as z: z.writestr("README.txt", "GROZA IT materials")
+    await bot.send_document(chat_id, FSInputFile(ARCHIVE), caption="📦 Курс GROZA IT")
 
 async def send_guide(target: Message):
     if GUIDE_README.exists():
@@ -302,7 +309,9 @@ async def approve(c: CallbackQuery):
     pid = int(c.data.split(":")[1]); x = db(); row = x.execute("SELECT user_id FROM payments WHERE id=?", (pid,)).fetchone()
     if not row: return await c.answer("Платёж не найден", show_alert=True)
     x.execute("UPDATE payments SET status='approved' WHERE id=?", (pid,)); x.execute("UPDATE users SET paid=1 WHERE id=?", (row[0],)); x.commit()
-    await c.bot.send_message(row[0], "✅ Оплата подтверждена!\n\nПереходите в закрытый канал GROZA IT — там вас ждут ZIP-архив курса, текстовый гайд и видео.", reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="📚 Перейти в канал и забрать курс", url=COURSE_CHANNEL)]]))
+    await c.bot.send_message(row[0], "✅ Оплата подтверждена! Отправляю ZIP-архив курса.")
+    await send_archive(c.bot, row[0])
+    await c.bot.send_message(row[0], "🎬 Текстовый гайд и видео находятся в закрытом канале:", reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="📚 Перейти в канал", url=COURSE_CHANNEL)]]))
     await c.message.edit_text(c.message.text + "\n\n✅ Подтверждено"); await c.answer()
 
 @router.callback_query(F.data.startswith("reject:"))
@@ -400,7 +409,9 @@ async def ton_payment_watcher(bot: Bot):
         x = db(); rows = x.execute("SELECT id,user_id,comment FROM payments WHERE method='USDT' AND status='pending' ORDER BY id DESC LIMIT 50").fetchall()
         for payment_id, user_id, comment in rows:
             if await check_ton_payment(payment_id, user_id, comment):
-                await bot.send_message(user_id, "✅ Оплата 34 USDT подтверждена! Переходите в закрытый канал GROZA IT — там лежат ZIP-курс, текстовый гайд и видео.", reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="📚 Перейти в канал и забрать курс", url=COURSE_CHANNEL)]]))
+                await bot.send_message(user_id, "✅ Оплата 34 USDT подтверждена! Отправляю ZIP-архив курса.")
+                await send_archive(bot, user_id)
+                await bot.send_message(user_id, "🎬 Текстовый гайд и видео находятся в закрытом канале:", reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="📚 Перейти в канал", url=COURSE_CHANNEL)]]))
         await asyncio.sleep(20)
 
 
