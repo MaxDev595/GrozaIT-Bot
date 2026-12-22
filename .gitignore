@@ -4,3 +4,5 @@ __pycache__/
 *.pyc
 groza_it.sqlite3
 course_materials.zip
+
+montage_changed_voice.mp4
