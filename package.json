@@ -1,0 +1,9 @@
+{
+  "name": "groza-it-course",
+  "private": true,
+  "scripts": {
+    "build": "python build_course.py",
+    "validate": "python -c \"import json,pathlib; d=pathlib.Path('dist'); m=json.loads((d/'manifest.json').read_text(encoding='utf-8')); assert len(m)==48 and all((d.rglob(x['file']).__next__()).stat().st_size>0 for x in m); print('Validation passed: 48 PDFs')\"",
+    "package": "python build_course.py"
+  }
+}

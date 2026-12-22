@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="utf-8">
+    <title>Сколопендра-курсор</title>
+    <meta name="claude:search" content="Интерактивная скелетная сколопендра на чёрном фоне. Она ползёт за курсором мыши или пальцем: гибкий позвоночник, рёбра-дуги, хвост-ёлочка и четыре ноги с шагами. Похожа на Scorpion Cursor и процедурных существ на canvas.">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <style>
+         :root {
+            color-scheme: dark;
+            --bg: #000;
+            --fg: #e8e8e8;
+            --dim: #777;
+            box-sizing: border-box;
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+            background: var(--bg);
+            overflow: hidden;
+        }
+        
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .hint {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+            text-align: center;
+            font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+            color: var(--dim);
+            pointer-events: none;
+            transition: opacity .8s;
+        }
+        
+        .hint.off {
+            opacity: 0;
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="c"></canvas>
+    <div class="hint" id="hint">Води курсором (или пальцем) — сколопендра поползёт за ним</div>
+    <script>
+        (() => {
+            const cv = document.getElementById('c'),
+                ctx = cv.getContext('2d');
+            let W, H, S = 1;
+
+            function resize() {
+                const d = window.devicePixelRatio || 1;
+                W = innerWidth;
+                H = innerHeight;
+                cv.width = W * d;
+                cv.height = H * d;
+                ctx.setTransform(d, 0, 0, d, 0, 0);
+                S = Math.max(0.6, Math.min(1.3, Math.min(W, H) / 800));
+            }
+            addEventListener('resize', resize);
+            resize();
+
+            // ---------- параметры ----------
+            const N = 52,
+                SEG = 9.5; // позвонков и расстояние между ними
+            const MAX_BEND = 0.17; // макс. изгиб между соседними позвонками
+            const RIB_FROM = 6,
+                RIB_TO = N - 15;
+            const L1 = 62,
+                L2 = 72; // длины звеньев ноги
+            const LEGS = [ // [позвонок, сторона, группа шага]
+                {
+                    j: 12,
+                    side: -1,
+                    g: 0
+                }, {
+                    j: 12,
+                    side: 1,
+                    g: 1
+                }, {
+                    j: 24,
+                    side: -1,
+                    g: 1
+                }, {
+                    j: 24,
+                    side: 1,
+                    g: 0
+                }
+            ];
+
+            // ---------- состояние ----------
+            const mouse = {
+                x: W / 2 + 200,
+                y: H / 2,
+                seen: false
+            };
+            const sp = []; // позвоночник, sp[0] — голова
+            let heading = 0,
+                speed = 0;
+            for (let i = 0; i < N; i++) sp.push({
+                x: W / 2 - i * SEG * S,
+                y: H / 2
+            });
+            const hint = document.getElementById('hint');
+
+            function setMouse(x, y) {
+                mouse.x = x;
+                mouse.y = y;
+                if (!mouse.seen) {
+                    mouse.seen = true;
+                    hint.classList.add('off');
+                }
+            }
+            addEventListener('mousemove', e => setMouse(e.clientX, e.clientY));
+            addEventListener('touchstart', e => setMouse(e.touches[0].clientX, e.touches[0].clientY), {
+                passive: true
+            });
+            addEventListener('touchmove', e => setMouse(e.touches[0].clientX, e.touches[0].clientY), {
+                passive: true
+            });
+
+            const wrap = a => {
+                while (a > Math.PI) a -= 2 * Math.PI;
+                while (a < -Math.PI) a += 2 * Math.PI;
+                return a;
+            };
+            const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+            // профиль ширины рёбер: быстро растёт у головы, плавно сходит к хвосту
+            function ribW(i) {
+                if (i < RIB_FROM || i > RIB_TO) return 0;
+                const t = (i - RIB_FROM) / (RIB_TO - RIB_FROM);
+                return 27 * S * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.62)), 0.85) + 2 * S;
+            }
+            // направление «вперёд» в позвонке i
+            function dirAt(i) {
+                const a = sp[Math.max(0, i - 1)],
+                    b = sp[Math.min(N - 1, i + 1)];
+                const dx = a.x - b.x,
+                    dy = a.y - b.y,
+                    l = Math.hypot(dx, dy) || 1;
+                return {
+                    x: dx / l,
+                    y: dy / l
+                };
+            }
+
+            // ---------- ноги ----------
+            const legs = LEGS.map(l => ({...l,
+                foot: null,
+                from: null,
+                to: null,
+                t: 1,
+                stepping: false,
+                knee: {
+                    x: 0,
+                    y: 0
+                }
+            }));
+
+            function anchorOf(l) {
+                const d = dirAt(l.j),
+                    n = {
+                        x: -d.y * l.side,
+                        y: d.x * l.side
+                    };
+                const o = ribW(l.j) * 0.35;
+                return {
+                    x: sp[l.j].x + n.x * o,
+                    y: sp[l.j].y + n.y * o,
+                    n,
+                    d
+                };
+            }
+
+            function restOf(l, a) {
+                const lead = (l.j < 18 ? 0.45 : -0.05) * (L1 + L2) * S + speed * 7 * S;
+                return {
+                    x: a.x + a.n.x * (L1 + L2) * 0.52 * S + a.d.x * lead,
+                    y: a.y + a.n.y * (L1 + L2) * 0.52 * S + a.d.y * lead
+                };
+            }
+            legs.forEach(l => {
+                const a = anchorOf(l),
+                    r = restOf(l, a);
+                l.foot = {
+                    x: r.x,
+                    y: r.y
+                };
+            });
+
+            function updateLegs() {
+                const thr = (L1 + L2) * 0.34 * S;
+                legs.forEach(l => {
+                    const a = anchorOf(l),
+                        r = restOf(l, a);
+                    if (l.stepping) {
+                        l.t += 0.11 + speed * 0.012;
+                        const e = l.t >= 1 ? 1 : 1 - Math.pow(1 - l.t, 3);
+                        l.foot = {
+                            x: l.from.x + (l.to.x - l.from.x) * e,
+                            y: l.from.y + (l.to.y - l.from.y) * e
+                        };
+                        if (l.t >= 1) l.stepping = false;
+                    } else {
+                        const dist = Math.hypot(l.foot.x - r.x, l.foot.y - r.y);
+                        const busy = legs.some(o => o !== l && o.stepping && o.g === l.g);
+                        const otherBusy = legs.some(o => o.stepping && o.g !== l.g);
+                        const reach = Math.hypot(l.foot.x - a.x, l.foot.y - a.y) > (L1 + L2) * 0.92 * S;
+                        if ((dist > thr && !otherBusy && !busy) || reach) {
+                            l.stepping = true;
+                            l.t = 0;
+                            l.from = {
+                                x: l.foot.x,
+                                y: l.foot.y
+                            };
+                            l.to = {
+                                x: r.x + a.d.x * 14 * S,
+                                y: r.y + a.d.y * 14 * S
+                            };
+                        }
+                    }
+                    // двухзвенная IK, колено смотрит наружу от тела
+                    const l1 = L1 * S,
+                        l2 = L2 * S;
+                    let dx = l.foot.x - a.x,
+                        dy = l.foot.y - a.y;
+                    let d = Math.hypot(dx, dy);
+                    d = clamp(d, 8, l1 + l2 - 0.5);
+                    const ang = Math.atan2(dy, dx);
+                    const cosA = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1);
+                    const A = Math.acos(cosA);
+                    const bend = Math.sign(a.n.x * -dy + a.n.y * dx) || 1; // сторона изгиба
+                    const k = ang - bend * A * (-1);
+                    const k1 = ang + A,
+                        k2 = ang - A;
+                    const c1 = {
+                        x: a.x + Math.cos(k1) * l1,
+                        y: a.y + Math.sin(k1) * l1
+                    };
+                    const c2 = {
+                        x: a.x + Math.cos(k2) * l1,
+                        y: a.y + Math.sin(k2) * l1
+                    };
+                    const o1 = (c1.x - a.x) * a.n.x + (c1.y - a.y) * a.n.y;
+                    const o2 = (c2.x - a.x) * a.n.x + (c2.y - a.y) * a.n.y;
+                    l.knee = o1 > o2 ? c1 : c2;
+                    l.anchor = a;
+                });
+            }
+
+            // ---------- движение ----------
+            function update(t) {
+                const h = sp[0];
+                let tx = mouse.x,
+                    ty = mouse.y;
+                if (!mouse.seen) {
+                    tx = W / 2 + Math.cos(t * 0.0006) * W * 0.3;
+                    ty = H / 2 + Math.sin(t * 0.0009) * H * 0.28;
+                }
+                const dx = tx - h.x,
+                    dy = ty - h.y,
+                    dist = Math.hypot(dx, dy);
+                const want = Math.atan2(dy, dx);
+                heading += clamp(wrap(want - heading), -0.045, 0.045);
+                speed += (clamp(dist * 0.035, 1.1, 4.6) - speed) * 0.08;
+                h.x += Math.cos(heading) * speed * S;
+                h.y += Math.sin(heading) * speed * S;
+                const seg = SEG * S;
+                for (let i = 1; i < N; i++) {
+                    const p = sp[i - 1],
+                        q = sp[i];
+                    let a = Math.atan2(q.y - p.y, q.x - p.x);
+                    if (i >= 2) {
+                        const pp = sp[i - 2],
+                            a0 = Math.atan2(p.y - pp.y, p.x - pp.x);
+                        a = a0 + clamp(wrap(a - a0), -MAX_BEND, MAX_BEND);
+                    } else a = Math.atan2(q.y - p.y, q.x - p.x);
+                    q.x = p.x + Math.cos(a) * seg;
+                    q.y = p.y + Math.sin(a) * seg;
+                }
+                updateLegs();
+            }
+
+            // ---------- рисование ----------
+            function line(a, b) {
+                ctx.moveTo(a.x, a.y);
+                ctx.lineTo(b.x, b.y);
+            }
+
+            function draw() {
+                ctx.fillStyle = '#000';
+                ctx.fillRect(0, 0, W, H);
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+
+                // рёбра: дуги, выгнутые назад
+                ctx.strokeStyle = 'rgba(230,230,230,.82)';
+                ctx.lineWidth = 1.1;
+                ctx.beginPath();
+                for (let i = RIB_FROM; i <= RIB_TO; i++) {
+                    const w = ribW(i);
+                    if (w < 1) continue;
+                    const d = dirAt(i),
+                        n = {
+                            x: -d.y,
+                            y: d.x
+                        },
+                        p = sp[i];
+                    const ax = p.x + n.x * w,
+                        ay = p.y + n.y * w,
+                        bx = p.x - n.x * w,
+                        by = p.y - n.y * w;
+                    const cx = p.x - d.x * w * 1.15,
+                        cy = p.y - d.y * w * 1.15;
+                    ctx.moveTo(ax, ay);
+                    ctx.quadraticCurveTo(cx, cy, bx, by);
+                }
+                ctx.stroke();
+
+                // «ёлочка» на голове и хвосте
+                ctx.strokeStyle = 'rgba(235,235,235,.9)';
+                ctx.beginPath();
+                for (let i = 0; i < N; i++) {
+                    let len;
+                    if (i < RIB_FROM) len = (4 + i * 1.1) * S;
+                    else if (i > RIB_TO) len = (10 - (i - RIB_TO) * 0.55) * S;
+                    else continue;
+                    const d = dirAt(i),
+                        p = sp[i],
+                        ca = Math.cos(2.5),
+                        sa = Math.sin(2.5);
+                    for (const s of[-1, 1]) {
+                        const rx = d.x * ca - s * d.y * sa,
+                            ry = s * d.x * sa + d.y * ca;
+                        ctx.moveTo(p.x, p.y);
+                        ctx.lineTo(p.x + rx * len, p.y + ry * len);
+                    }
+                }
+                ctx.stroke();
+
+                // позвоночник
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.moveTo(sp[0].x, sp[0].y);
+                for (let i = 1; i < N; i++) ctx.lineTo(sp[i].x, sp[i].y);
+                ctx.stroke();
+                ctx.fillStyle = '#fff';
+                for (let i = 3; i < N; i += 4) {
+                    ctx.beginPath();
+                    ctx.arc(sp[i].x, sp[i].y, 1.5, 0, 7);
+                    ctx.fill();
+                }
+
+                // голова — маленькое кольцо
+                ctx.lineWidth = 1.3;
+                ctx.beginPath();
+                ctx.arc(sp[0].x, sp[0].y, 3.6 * S, 0, 7);
+                ctx.stroke();
+
+                // ноги
+                legs.forEach(l => {
+                    const a = l.anchor;
+                    if (!a) return;
+                    ctx.strokeStyle = 'rgba(240,240,240,.92)';
+                    ctx.lineWidth = 1.3;
+                    ctx.beginPath();
+                    ctx.moveTo(a.x, a.y);
+                    ctx.lineTo(l.knee.x, l.knee.y);
+                    ctx.lineTo(l.foot.x, l.foot.y);
+                    ctx.stroke();
+                    ctx.fillStyle = '#fff';
+                    ctx.beginPath();
+                    ctx.arc(l.knee.x, l.knee.y, 1.6, 0, 7);
+                    ctx.fill();
+                    // стопа: веер коротких лучиков
+                    const fa = Math.atan2(l.foot.y - l.knee.y, l.foot.x - l.knee.x);
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    for (let k = -2; k <= 2; k++) {
+                        const r = fa + k * 0.42,
+                            ln = (k === 0 ? 11 : 8.5) * S;
+                        ctx.moveTo(l.foot.x, l.foot.y);
+                        ctx.lineTo(l.foot.x + Math.cos(r) * ln, l.foot.y + Math.sin(r) * ln);
+                    }
+                    ctx.stroke();
+                });
+            }
+
+            function loop(t) {
+                update(t);
+                draw();
+                requestAnimationFrame(loop);
+            }
+            requestAnimationFrame(loop);
+        })();
+    </script>
+</body>
+
+</html>

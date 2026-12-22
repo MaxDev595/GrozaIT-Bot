@@ -1,0 +1,6 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+groza_it.sqlite3
+course_materials.zip

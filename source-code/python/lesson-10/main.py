@@ -1,0 +1,1 @@
+print("GROZA IT lesson")

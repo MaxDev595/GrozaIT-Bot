@@ -1,0 +1,338 @@
+[
+  {
+    "file": "01_Introduction_to_Python.pdf",
+    "type": "Python lesson",
+    "title": "Введение в Python",
+    "size": 1658,
+    "source": "content\\python_01.html"
+  },
+  {
+    "file": "02_Variables_and_Data_Types.pdf",
+    "type": "Python lesson",
+    "title": "Переменные и типы данных",
+    "size": 1665,
+    "source": "content\\python_02.html"
+  },
+  {
+    "file": "03_Operators_and_Numbers.pdf",
+    "type": "Python lesson",
+    "title": "Операторы и числа",
+    "size": 1658,
+    "source": "content\\python_03.html"
+  },
+  {
+    "file": "04_Strings_and_String_Methods.pdf",
+    "type": "Python lesson",
+    "title": "Строки и методы строк",
+    "size": 1662,
+    "source": "content\\python_04.html"
+  },
+  {
+    "file": "05_Conditions.pdf",
+    "type": "Python lesson",
+    "title": "Условия",
+    "size": 1648,
+    "source": "content\\python_05.html"
+  },
+  {
+    "file": "06_Loops.pdf",
+    "type": "Python lesson",
+    "title": "Циклы",
+    "size": 1646,
+    "source": "content\\python_06.html"
+  },
+  {
+    "file": "07_Lists.pdf",
+    "type": "Python lesson",
+    "title": "Списки",
+    "size": 1647,
+    "source": "content\\python_07.html"
+  },
+  {
+    "file": "08_Tuples_and_Sets.pdf",
+    "type": "Python lesson",
+    "title": "Кортежи и множества",
+    "size": 1660,
+    "source": "content\\python_08.html"
+  },
+  {
+    "file": "09_Dictionaries.pdf",
+    "type": "Python lesson",
+    "title": "Словари",
+    "size": 1648,
+    "source": "content\\python_09.html"
+  },
+  {
+    "file": "10_Functions.pdf",
+    "type": "Python lesson",
+    "title": "Функции",
+    "size": 1648,
+    "source": "content\\python_10.html"
+  },
+  {
+    "file": "11_Lambda_and_Higher_Order_Functions.pdf",
+    "type": "Python lesson",
+    "title": "Lambda и функции высшего порядка",
+    "size": 1673,
+    "source": "content\\python_11.html"
+  },
+  {
+    "file": "12_List_Comprehensions.pdf",
+    "type": "Python lesson",
+    "title": "Генераторы списков",
+    "size": 1659,
+    "source": "content\\python_12.html"
+  },
+  {
+    "file": "13_Modules_and_Libraries.pdf",
+    "type": "Python lesson",
+    "title": "Модули и библиотеки",
+    "size": 1660,
+    "source": "content\\python_13.html"
+  },
+  {
+    "file": "14_Exception_Handling.pdf",
+    "type": "Python lesson",
+    "title": "Обработка исключений",
+    "size": 1661,
+    "source": "content\\python_14.html"
+  },
+  {
+    "file": "15_Date_and_Time.pdf",
+    "type": "Python lesson",
+    "title": "Дата и время",
+    "size": 1653,
+    "source": "content\\python_15.html"
+  },
+  {
+    "file": "16_Files.pdf",
+    "type": "Python lesson",
+    "title": "Работа с файлами",
+    "size": 1657,
+    "source": "content\\python_16.html"
+  },
+  {
+    "file": "17_JSON.pdf",
+    "type": "Python lesson",
+    "title": "JSON",
+    "size": 1645,
+    "source": "content\\python_17.html"
+  },
+  {
+    "file": "18_Regular_Expressions.pdf",
+    "type": "Python lesson",
+    "title": "Регулярные выражения",
+    "size": 1661,
+    "source": "content\\python_18.html"
+  },
+  {
+    "file": "19_OOP_Classes_and_Objects.pdf",
+    "type": "Python lesson",
+    "title": "Классы и объекты",
+    "size": 1657,
+    "source": "content\\python_19.html"
+  },
+  {
+    "file": "20_OOP_Inheritance.pdf",
+    "type": "Python lesson",
+    "title": "Наследование",
+    "size": 1653,
+    "source": "content\\python_20.html"
+  },
+  {
+    "file": "21_Pip_and_Virtual_Environments.pdf",
+    "type": "Python lesson",
+    "title": "Pip и виртуальные окружения",
+    "size": 1668,
+    "source": "content\\python_21.html"
+  },
+  {
+    "file": "22_External_APIs.pdf",
+    "type": "Python lesson",
+    "title": "Внешние API",
+    "size": 1652,
+    "source": "content\\python_22.html"
+  },
+  {
+    "file": "23_HTTP_and_Requests.pdf",
+    "type": "Python lesson",
+    "title": "HTTP и requests",
+    "size": 1656,
+    "source": "content\\python_23.html"
+  },
+  {
+    "file": "24_Web_Scraping.pdf",
+    "type": "Python lesson",
+    "title": "Web Scraping",
+    "size": 1653,
+    "source": "content\\python_24.html"
+  },
+  {
+    "file": "25_SQL_Basics.pdf",
+    "type": "Python lesson",
+    "title": "Основы SQL",
+    "size": 1651,
+    "source": "content\\python_25.html"
+  },
+  {
+    "file": "26_SQLite_CRUD.pdf",
+    "type": "Python lesson",
+    "title": "SQLite CRUD",
+    "size": 1652,
+    "source": "content\\python_26.html"
+  },
+  {
+    "file": "27_Flask_Introduction.pdf",
+    "type": "Python lesson",
+    "title": "Введение во Flask",
+    "size": 1658,
+    "source": "content\\python_27.html"
+  },
+  {
+    "file": "28_REST_API.pdf",
+    "type": "Python lesson",
+    "title": "REST API",
+    "size": 1649,
+    "source": "content\\python_28.html"
+  },
+  {
+    "file": "29_Database_API.pdf",
+    "type": "Python lesson",
+    "title": "API с базой данных",
+    "size": 1659,
+    "source": "content\\python_29.html"
+  },
+  {
+    "file": "30_Final_Project_and_GitHub.pdf",
+    "type": "Python lesson",
+    "title": "Финальный проект и GitHub",
+    "size": 1666,
+    "source": "content\\python_30.html"
+  },
+  {
+    "file": "01_HTML_Document_Structure.pdf",
+    "type": "HTML/CSS lesson",
+    "title": "Основы HTML и структура документа",
+    "size": 1676,
+    "source": "content\\html_01.html"
+  },
+  {
+    "file": "02_Text_Links_and_Images.pdf",
+    "type": "HTML/CSS lesson",
+    "title": "Текст, ссылки и изображения",
+    "size": 1670,
+    "source": "content\\html_02.html"
+  },
+  {
+    "file": "03_Lists_Tables_and_Forms.pdf",
+    "type": "HTML/CSS lesson",
+    "title": "Списки, таблицы и формы",
+    "size": 1666,
+    "source": "content\\html_03.html"
+  },
+  {
+    "file": "04_Semantic_HTML.pdf",
+    "type": "HTML/CSS lesson",
+    "title": "Семантический HTML",
+    "size": 1661,
+    "source": "content\\html_04.html"
+  },
+  {
+    "file": "05_CSS_and_Selectors.pdf",
+    "type": "HTML/CSS lesson",
+    "title": "CSS и селекторы",
+    "size": 1658,
+    "source": "content\\html_05.html"
+  },
+  {
+    "file": "06_Colors_Fonts_and_Sizing.pdf",
+    "type": "HTML/CSS lesson",
+    "title": "Цвета, шрифты и размеры",
+    "size": 1666,
+    "source": "content\\html_06.html"
+  },
+  {
+    "file": "07_Box_Model.pdf",
+    "type": "HTML/CSS lesson",
+    "title": "Блочная модель",
+    "size": 1657,
+    "source": "content\\html_07.html"
+  },
+  {
+    "file": "08_Flexbox_and_Grid.pdf",
+    "type": "HTML/CSS lesson",
+    "title": "Flexbox и Grid",
+    "size": 1657,
+    "source": "content\\html_08.html"
+  },
+  {
+    "file": "09_Positioning_and_Responsive_Design.pdf",
+    "type": "HTML/CSS lesson",
+    "title": "Позиционирование и адаптивность",
+    "size": 1674,
+    "source": "content\\html_09.html"
+  },
+  {
+    "file": "10_Final_HTML_CSS_Website.pdf",
+    "type": "HTML/CSS lesson",
+    "title": "Итоговый HTML/CSS сайт",
+    "size": 1665,
+    "source": "content\\html_10.html"
+  },
+  {
+    "file": "Python_Project_01_Calculator.pdf",
+    "type": "Python project",
+    "title": "Calculator",
+    "size": 1649,
+    "source": "content\\Python_Project_01_Calculator.html"
+  },
+  {
+    "file": "Python_Project_02_Password_Generator.pdf",
+    "type": "Python project",
+    "title": "Password Generator",
+    "size": 1657,
+    "source": "content\\Python_Project_02_Password_Generator.html"
+  },
+  {
+    "file": "Python_Project_03_Task_Manager.pdf",
+    "type": "Python project",
+    "title": "Task Manager",
+    "size": 1651,
+    "source": "content\\Python_Project_03_Task_Manager.html"
+  },
+  {
+    "file": "HTML_CSS_Project_01_Portfolio.pdf",
+    "type": "HTML/CSS project",
+    "title": "Portfolio Website",
+    "size": 1658,
+    "source": "content\\HTML_CSS_Project_01_Portfolio.html"
+  },
+  {
+    "file": "HTML_CSS_Project_02_Landing_Page.pdf",
+    "type": "HTML/CSS project",
+    "title": "Landing Page",
+    "size": 1653,
+    "source": "content\\HTML_CSS_Project_02_Landing_Page.html"
+  },
+  {
+    "file": "HTML_CSS_Project_03_Dashboard.pdf",
+    "type": "HTML/CSS project",
+    "title": "Dashboard UI",
+    "size": 1653,
+    "source": "content\\HTML_CSS_Project_03_Dashboard.html"
+  },
+  {
+    "file": "GROZA_IT_Capstone_Projects.pdf",
+    "type": "Capstone",
+    "title": "Итоговые проекты",
+    "size": 1659,
+    "source": "content\\GROZA_IT_Capstone_Projects.html"
+  },
+  {
+    "file": "GROZA_IT_Python_30_Days_Full.pdf",
+    "type": "Python book",
+    "title": "Python за 30 дней",
+    "size": 1656,
+    "source": "content\\GROZA_IT_Python_30_Days_Full.html"
+  }
+]
