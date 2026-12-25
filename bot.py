@@ -39,6 +39,7 @@ ARCHIVE = Path(os.getenv("COURSE_ARCHIVE", "course_materials.zip"))
 GUIDE_README = Path(os.getenv("GUIDE_README", "README_course.txt"))
 GUIDE_VIDEO = Path(os.getenv("GUIDE_VIDEO", "montage_changed_voice.mp4"))
 COURSE_CHANNEL = "https://t.me/+KnoETUlYDaY2YTUy"
+PUBLIC_CHANNEL = "https://t.me/groza_it"
 DOCS = [("🔒 Политика конфиденциальности", "privacy_policy.pdf"), ("📜 Публичная оферта", "public_offer.pdf"), ("📘 Пользовательское соглашение", "user_agreement.pdf"), ("↩️ Политика возврата средств", "refund_policy.pdf")]
 router = Router()
 DB = "groza_it.sqlite3"
@@ -67,14 +68,13 @@ def profile_buttons(items):
 
 
 def menu():
-    return buttons(
-        [
-            ("📚 Курсы", "courses"),
-            ("👤 Профиль", "profile"),
-            ("💬 Поддержка", "support"),
-            ("🎁 Бонус и промокоды", "bonus"),
-        ]
-    )
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="📚 Курсы", callback_data="courses")],
+        [InlineKeyboardButton(text="👤 Профиль", callback_data="profile")],
+        [InlineKeyboardButton(text="💬 Поддержка", callback_data="support")],
+        [InlineKeyboardButton(text="🎁 Бонус и промокоды", callback_data="bonus")],
+        [InlineKeyboardButton(text="Наш канал", url=PUBLIC_CHANNEL)],
+    ])
 
 
 def db():
