@@ -63,7 +63,6 @@ def bottom_menu():
 
 def profile_buttons(items):
     rows = [[InlineKeyboardButton(text=a, callback_data=b)] for a, b in items]
-    rows.append([InlineKeyboardButton(text="📚 Канал с курсом и гайдом", url=COURSE_CHANNEL)])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
