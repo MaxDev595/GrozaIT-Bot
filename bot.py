@@ -57,7 +57,7 @@ def bottom_menu():
         keyboard=[
             [KeyboardButton(text="📚 Курсы"), KeyboardButton(text="👤 Профиль")],
             [KeyboardButton(text="💬 Поддержка"), KeyboardButton(text="🎁 Бонус и промокоды")],
-            [KeyboardButton(text="📄 Документация")],
+            [KeyboardButton(text="📄 Документация"), KeyboardButton(text="Наш канал")],
         ], resize_keyboard=True, is_persistent=True
     )
 
@@ -112,6 +112,10 @@ async def courses_menu(m: Message):
 @router.message(F.text == "💬 Поддержка")
 async def support_menu(m: Message):
     await m.answer("💬 Поддержка: " + SUPPORT, reply_markup=bottom_menu())
+
+@router.message(F.text == "Наш канал")
+async def public_channel_menu(m: Message):
+    await m.answer("Наш канал: https://t.me/groza_it", reply_markup=bottom_menu())
 
 @router.message(F.text == "🎁 Бонус и промокоды")
 async def bonus_menu(m: Message):
