@@ -221,30 +221,10 @@ async def pay(c: CallbackQuery):
 
 @router.callback_query(F.data == "paid")
 async def paid(c: CallbackQuery):
-    if not LAVA_API_KEY or not LAVA_OFFER_ID:
-        await c.answer("Оплата временно настраивается", show_alert=True)
-        return
-    user_email = f"tg_{c.from_user.id}@groza-it.local"
-    payload = {"email": user_email, "offerId": LAVA_OFFER_ID, "currency": "RUB", "amount": 2780,
-               "successful_return_url": "https://groza-it-web.onrender.com/",
-               "failure_return_url": "https://groza-it-web.onrender.com/"}
-    try:
-        async with aiohttp.ClientSession() as session:
-            async with session.post("https://gate.lava.top/api/v3/invoice", headers={"X-Api-Key": LAVA_API_KEY, "Accept": "application/json"}, json=payload, timeout=20) as response:
-                data = await response.json(content_type=None)
-                if response.status >= 400:
-                    raise RuntimeError(f"Lava API {response.status}: {data}")
-        payment_url = data.get("paymentUrl") or data.get("payment_url") or data.get("url") or data.get("link")
-        invoice_id = data.get("invoiceId") or data.get("invoice_id") or data.get("id")
-        if not payment_url:
-            raise RuntimeError(f"Lava response has no payment URL: {data}")
-        x = ensure(c.from_user.id)
-        x.execute("INSERT INTO payments(user_id,method,status,comment) VALUES(?,?,?,?)", (c.from_user.id, "Lava.top", "pending", str(invoice_id or user_email)))
-        x.commit()
-        await c.message.edit_text("💳 Оплата через Lava.top\n\nПосле оплаты доступ будет выдан автоматически.", reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="Перейти к оплате", url=payment_url)], [InlineKeyboardButton(text="⬅️ Назад", callback_data="pay")]]))
-    except Exception as exc:
-        print(f"Lava invoice error: {exc}")
-        await c.answer("Не удалось создать счёт. Попробуйте позже.", show_alert=True)
+    x = ensure(c.from_user.id)
+    x.execute("INSERT INTO payments(user_id,method,status) VALUES(?,?,?)", (c.from_user.id, "card", "receipt_required"))
+    x.commit()
+    await c.message.edit_text("💳 Оплата картой\n\nПереведите 2 780 ₽ на карту:\n" + CARD_DETAILS + "\n\nПосле перевода отправьте сюда фото или файл чека. Администратор проверит оплату и вручную подтвердит доступ к курсу.\n\nЕсли возникнут вопросы, обращайтесь в поддержку: " + SUPPORT)
     await c.answer()
 
 @router.callback_query(F.data.in_({"pay_usdt", "pay_stars"}))
