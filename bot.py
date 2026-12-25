@@ -39,7 +39,7 @@ ARCHIVE = Path(os.getenv("COURSE_ARCHIVE", "course_materials.zip"))
 GUIDE_README = Path(os.getenv("GUIDE_README", "README_course.txt"))
 GUIDE_VIDEO = Path(os.getenv("GUIDE_VIDEO", "montage_changed_voice.mp4"))
 COURSE_CHANNEL = "https://t.me/+KnoETUlYDaY2YTUy"
-PUBLIC_CHANNEL = "https://t.me/groza_it"
+PUBLIC_CHANNEL = "https://t.me/grozait"
 DOCS = [("🔒 Политика конфиденциальности", "privacy_policy.pdf"), ("📜 Публичная оферта", "public_offer.pdf"), ("📘 Пользовательское соглашение", "user_agreement.pdf"), ("↩️ Политика возврата средств", "refund_policy.pdf")]
 router = Router()
 DB = "groza_it.sqlite3"
@@ -115,7 +115,7 @@ async def support_menu(m: Message):
 
 @router.message(F.text == "Наш канал")
 async def public_channel_menu(m: Message):
-    await m.answer("Наш канал: https://t.me/groza_it", reply_markup=bottom_menu())
+    await m.answer("Наш канал: https://t.me/grozait", reply_markup=bottom_menu())
 
 @router.message(F.text == "🎁 Бонус и промокоды")
 async def bonus_menu(m: Message):
