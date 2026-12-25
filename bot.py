@@ -352,7 +352,7 @@ async def paid_old(c: CallbackQuery):
     await c.message.edit_text(
         "✅ Оплата подтверждена в локальном тестовом режиме.",
         reply_markup=buttons(
-            [("📦 Получить курс", "download"), ("🎬 Забрать гайд на курс", "download_guide"), ("👤 Профиль", "profile")]
+            [("📦 Получить курс", "download"), ("👤 Профиль", "profile")]
         ),
     )
     await c.answer()
@@ -367,7 +367,7 @@ async def profile(c: CallbackQuery):
     )
     await c.message.edit_text(
         f'👤 Профиль GROZA IT\n\nTelegram ID: {c.from_user.id}\nСтатус покупки: {"Оплачено" if u[0] else "Не оплачено"}\nБонус: {"активирован" if u[1] else "доступен"}',
-        reply_markup=profile_buttons([("📦 Получить курс", "download"), ("🎬 Видео-гайд", "download_guide"), ("⬅️ В меню", "home")]) if u[0] else buttons([("⬅️ В меню", "home")]),
+        reply_markup=profile_buttons([("📦 Получить курс", "download"), ("⬅️ В меню", "home")]) if u[0] else buttons([("⬅️ В меню", "home")]),
     )
     await c.answer()
 
@@ -378,7 +378,7 @@ async def profile_menu(m: Message):
     status = "Оплачено" if u[0] else "Не оплачено"
     bonus_status = "активирован" if u[1] else "не активирован"
     text = f"👤 Профиль GROZA IT\n\nTelegram ID: {m.from_user.id}\nСтатус покупки: {status}\nБонус 50%: {bonus_status}\n\nПриобретённые курсы:\n{'Python Developer + HTML + CSS' if u[0] else 'Пока нет'}"
-    rows = [("📦 Получить курс", "download"), ("🎬 Видео-гайд", "download_guide")] if u[0] else []
+    rows = [("📦 Получить курс", "download")] if u[0] else []
     rows.append(("⬅️ В меню", "home"))
     await m.answer(text, reply_markup=profile_buttons(rows) if u[0] else buttons(rows))
 
