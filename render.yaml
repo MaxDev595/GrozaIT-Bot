@@ -27,3 +27,9 @@ services:
         value: "1699"
       - key: TONAPI_TOKEN
         sync: false
+      - key: LAVA_API_KEY
+        sync: false
+      - key: LAVA_WEBHOOK_KEY
+        sync: false
+      - key: LAVA_OFFER_ID
+        sync: false

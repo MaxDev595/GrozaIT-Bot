@@ -29,6 +29,9 @@ SUPPORT = os.getenv("SUPPORT_URL", "https://t.me/your_username")
 CARD_DETAILS = os.getenv("CARD_DETAILS", "РЕКВИЗИТЫ_ДЛЯ_ЗАМЕНЫ")
 USDT_DETAILS = os.getenv("USDT_DETAILS", "СЕТЬ_И_АДРЕС_USDT_ДЛЯ_ЗАМЕНЫ")
 TONAPI_TOKEN = os.getenv("TONAPI_TOKEN", "")
+LAVA_API_KEY = os.getenv("LAVA_API_KEY", "")
+LAVA_WEBHOOK_KEY = os.getenv("LAVA_WEBHOOK_KEY", "")
+LAVA_OFFER_ID = os.getenv("LAVA_OFFER_ID", "")
 USDT_AMOUNT = float(os.getenv("USDT_AMOUNT", "34"))
 USDT_MASTER = "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_s"
 STARS_PRICE = int(os.getenv("STARS_PRICE", "2780"))
@@ -200,7 +203,7 @@ async def pay(c: CallbackQuery):
         "💳 Оплата\n\nPython Developer + HTML + CSS\nСтоимость: 2 780 ₽",
         reply_markup=buttons(
             [
-                ("💳 Банковская карта", "paid"),
+                ("💳 Оплатить картой / СБП", "paid"),
                 ("₿ Криптовалюта (USDT)", "pay_usdt"),
                 ("⭐ Telegram Stars", "pay_stars"),
                 ("⬅️ Назад", "courses"),
@@ -214,10 +217,30 @@ async def pay(c: CallbackQuery):
 
 @router.callback_query(F.data == "paid")
 async def paid(c: CallbackQuery):
-    x = ensure(c.from_user.id)
-    x.execute("INSERT INTO payments(user_id,method,status) VALUES(?,?,?)", (c.from_user.id, "card", "receipt_required"))
-    x.commit()
-    await c.message.edit_text("💳 Оплата картой\n\nПереведите 2 780 ₽ на карту:\n" + CARD_DETAILS + "\n\nПосле перевода отправьте сюда фото или файл чека. Я проверю оплату вручную и после подтверждения выдам курс.\n\nЕсли возникнут вопросы, обращайтесь в поддержку: " + SUPPORT)
+    if not LAVA_API_KEY or not LAVA_OFFER_ID:
+        await c.answer("Оплата временно настраивается", show_alert=True)
+        return
+    user_email = f"tg_{c.from_user.id}@groza-it.local"
+    payload = {"email": user_email, "offerId": LAVA_OFFER_ID, "currency": "RUB", "amount": 2780,
+               "successful_return_url": "https://groza-it-web.onrender.com/",
+               "failure_return_url": "https://groza-it-web.onrender.com/"}
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.post("https://gate.lava.top/api/v3/invoice", headers={"X-Api-Key": LAVA_API_KEY, "Accept": "application/json"}, json=payload, timeout=20) as response:
+                data = await response.json(content_type=None)
+                if response.status >= 400:
+                    raise RuntimeError(f"Lava API {response.status}: {data}")
+        payment_url = data.get("paymentUrl") or data.get("payment_url") or data.get("url") or data.get("link")
+        invoice_id = data.get("invoiceId") or data.get("invoice_id") or data.get("id")
+        if not payment_url:
+            raise RuntimeError(f"Lava response has no payment URL: {data}")
+        x = ensure(c.from_user.id)
+        x.execute("INSERT INTO payments(user_id,method,status,comment) VALUES(?,?,?,?)", (c.from_user.id, "Lava.top", "pending", str(invoice_id or user_email)))
+        x.commit()
+        await c.message.edit_text("💳 Оплата через Lava.top\n\nПосле оплаты доступ будет выдан автоматически.", reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="Перейти к оплате", url=payment_url)], [InlineKeyboardButton(text="⬅️ Назад", callback_data="pay")]]))
+    except Exception as exc:
+        print(f"Lava invoice error: {exc}")
+        await c.answer("Не удалось создать счёт. Попробуйте позже.", show_alert=True)
     await c.answer()
 
 @router.callback_query(F.data.in_({"pay_usdt", "pay_stars"}))
@@ -458,8 +481,29 @@ async def main():
         await d.feed_update(bot, Update.model_validate(update))
         return web.Response(text="OK")
 
+    async def handle_lava_webhook(request):
+        if LAVA_WEBHOOK_KEY and request.headers.get("X-Api-Key") != LAVA_WEBHOOK_KEY:
+            return web.Response(status=401)
+        event = await request.json()
+        if event.get("eventType") != "payment.success":
+            return web.Response(text="OK")
+        buyer = str(event.get("buyer", ""))
+        import re
+        match = re.search(r"tg_(\d+)@", buyer)
+        if not match:
+            return web.Response(text="OK")
+        user_id = int(match.group(1))
+        x = db()
+        x.execute("UPDATE payments SET status='paid' WHERE user_id=? AND method='Lava.top' AND status='pending'", (user_id,))
+        x.execute("UPDATE users SET paid=1 WHERE id=?", (user_id,))
+        x.commit()
+        await send_archive(bot, user_id)
+        await bot.send_message(user_id, "✅ Оплата через Lava.top подтверждена. Курс отправлен автоматически.")
+        return web.Response(text="OK")
+
     app = web.Application()
     app.router.add_post(webhook_path, handle_webhook)
+    app.router.add_post("/api/payments/lava/webhook", handle_lava_webhook)
     app.router.add_get("/", lambda request: web.Response(text="GROZA IT bot is running"))
     base_url = os.getenv("RENDER_EXTERNAL_URL", "").rstrip("/")
     if not base_url:
