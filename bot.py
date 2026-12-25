@@ -367,7 +367,7 @@ async def profile(c: CallbackQuery):
     )
     await c.message.edit_text(
         f'👤 Профиль GROZA IT\n\nTelegram ID: {c.from_user.id}\nСтатус покупки: {"Оплачено" if u[0] else "Не оплачено"}\nБонус: {"активирован" if u[1] else "доступен"}',
-        reply_markup=profile_buttons([("📦 Получить курс", "download"), ("⬅️ В меню", "home")]) if u[0] else buttons([("⬅️ В меню", "home")]),
+        reply_markup=profile_buttons([("📦 Получить курс", "download"), ("🎬 Видео-гайд", "download_guide"), ("⬅️ В меню", "home")]) if u[0] else buttons([("⬅️ В меню", "home")]),
     )
     await c.answer()
 
@@ -378,7 +378,7 @@ async def profile_menu(m: Message):
     status = "Оплачено" if u[0] else "Не оплачено"
     bonus_status = "активирован" if u[1] else "не активирован"
     text = f"👤 Профиль GROZA IT\n\nTelegram ID: {m.from_user.id}\nСтатус покупки: {status}\nБонус 50%: {bonus_status}\n\nПриобретённые курсы:\n{'Python Developer + HTML + CSS' if u[0] else 'Пока нет'}"
-    rows = [("📦 Получить курс", "download")] if u[0] else []
+    rows = [("📦 Получить курс", "download"), ("🎬 Видео-гайд", "download_guide")] if u[0] else []
     rows.append(("⬅️ В меню", "home"))
     await m.answer(text, reply_markup=profile_buttons(rows) if u[0] else buttons(rows))
 
@@ -402,6 +402,7 @@ async def download_guide(c: CallbackQuery):
     if not ensure(c.from_user.id).execute("SELECT paid FROM users WHERE id=?", (c.from_user.id,)).fetchone()[0]:
         return await c.answer("Сначала оплатите курс", show_alert=True)
     await send_guide(c.message)
+    await c.message.answer("Гайд отправлен.", reply_markup=buttons([("⬅️ В меню", "home")]))
     await c.answer()
 
 async def check_ton_payment(payment_id, user_id, comment):
