@@ -445,7 +445,26 @@ async def main():
     session = AiohttpSession(timeout=300)
     bot = Bot(TOKEN, session=session)
     asyncio.create_task(ton_payment_watcher(bot))
-    await d.start_polling(bot)
+    webhook_path = os.getenv("WEBHOOK_PATH", "/webhook")
+    webhook_secret = os.getenv("WEBHOOK_SECRET", "")
+    port = int(os.getenv("PORT", "10000"))
+
+    async def handle_webhook(request):
+        if webhook_secret and request.headers.get("X-Telegram-Bot-Api-Secret-Token") != webhook_secret:
+            return aiohttp.web.Response(status=401)
+        update = await request.json()
+        from aiogram.types import Update
+        await d.feed_update(bot, Update.model_validate(update))
+        return aiohttp.web.Response(text="OK")
+
+    app = aiohttp.web.Application()
+    app.router.add_post(webhook_path, handle_webhook)
+    app.router.add_get("/", lambda request: aiohttp.web.Response(text="GROZA IT bot is running"))
+    base_url = os.getenv("RENDER_EXTERNAL_URL", "").rstrip("/")
+    if not base_url:
+        raise RuntimeError("RENDER_EXTERNAL_URL is required for webhook mode")
+    await bot.set_webhook(base_url + webhook_path, secret_token=webhook_secret or None)
+    await aiohttp.web._run_app(app, host="0.0.0.0", port=port)
 
 
 if __name__ == "__main__":
