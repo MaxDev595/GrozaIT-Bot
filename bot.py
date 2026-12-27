@@ -106,7 +106,7 @@ async def start(m: Message):
 
 @router.message(F.text == "📚 Курсы")
 async def courses_menu(m: Message):
-    await m.answer("🐍 Python Developer\n\nПолный практический курс Python с нуля.\n\nЧто внутри:\n• основы Python и синтаксис;\n• переменные, условия, циклы и функции;\n• списки, словари, строки и файлы;\n• практические задания;\n• 3 промежуточных проекта;\n• итоговый проект Task Manager.\n\nПосле курса вы сможете создавать программы, автоматизировать задачи и собирать собственные Python-проекты.\n\nСтоимость: 5 560 ₽\n\n🎁 После активации скидки HTML + CSS будет бесплатным.", reply_markup=buttons([("🎁 Активировать скидку 50%", "activate"), ("⬅️ В меню", "home")]))
+    await m.answer("📚 Курсы GROZA IT\n\nВыберите курс:", reply_markup=buttons([("🐍 Python Developer", "python_course"), ("🌐 HTML + CSS", "html_course"), ("⬅️ В меню", "home")]))
 
 @router.message(F.text == "💬 Поддержка")
 async def support_menu(m: Message):
@@ -142,13 +142,38 @@ async def support(c: CallbackQuery):
 
 @router.callback_query(F.data == "courses")
 async def courses(c: CallbackQuery):
-    text = """🐍 Python Developer\n\nПолный практический курс Python с нуля.\n\nЧто внутри:\n• основы Python и синтаксис;\n• переменные, условия, циклы и функции;\n• списки, словари, строки и файлы;\n• обработка ошибок и структура проектов;\n• практические задания после уроков;\n• 3 промежуточных проекта;\n• итоговый проект Task Manager.\n\nПосле курса вы сможете создавать программы, автоматизировать задачи, работать с данными и собирать собственные Python-проекты.\n\nСтоимость: 5 560 ₽\n\n🎁 После активации скидки вы получите HTML + CSS бесплатно."""
-    await c.message.edit_text(
-        text,
-        reply_markup=profile_buttons(
-            [("🎁 Активировать скидку 50%", "activate"), ("⬅️ В меню", "home")]
-        ),
-    )
+    await c.message.edit_text("📚 Курсы GROZA IT\n\nВыберите курс:", reply_markup=buttons([("🐍 Python Developer", "python_course"), ("🌐 HTML + CSS", "html_course"), ("⬅️ В меню", "home")]))
+    await c.answer()
+
+@router.callback_query(F.data == "python_course")
+async def python_course(c: CallbackQuery):
+    await c.message.edit_text("🐍 Python Developer\n\n30 уроков Python, практика, 3 проекта и итоговый Task Manager. Вы научитесь создавать программы, автоматизировать задачи, работать с данными и собирать собственные проекты.\n\n🎁 Бонус: AI для разработчиков — работа с ИИ, разбор ошибок, генерация идей и ускорение разработки.", reply_markup=buttons([("🎁 Активировать скидку", "activate"), ("⬅️ К списку курсов", "courses")]))
+    await c.answer()
+
+@router.callback_query(F.data == "html_course")
+async def html_course(c: CallbackQuery):
+    await c.message.edit_text("🌐 HTML + CSS\n\nКурс по созданию сайтов: HTML-структура, блоки, ссылки, формы, CSS-стили, Flexbox и адаптивная вёрстка. После курса вы сможете делать аккуратные страницы для портфолио и проектов.\n\nЦена без скидки: 999 ₽\nЦена по акции: 499 ₽", reply_markup=buttons([("💳 Купить за 499 ₽", "buy_html"), ("⬅️ К списку курсов", "courses")]))
+    await c.answer()
+
+@router.callback_query(F.data == "buy_html")
+async def buy_html(c: CallbackQuery):
+    await c.message.edit_text("🌐 HTML + CSS\n\nЦена по акции: 499 ₽\n\nВыберите способ оплаты:", reply_markup=buttons([("💳 Банковская карта (KZT)", "paid_html"), ("₿ USDT", "pay_html_usdt"), ("⭐ Telegram Stars", "pay_html_stars"), ("⬅️ Назад", "html_course")]))
+    await c.answer()
+
+@router.callback_query(F.data == "pay_html_stars")
+async def pay_html_stars(c: CallbackQuery):
+    await c.message.answer_invoice(title="GROZA IT — HTML + CSS", description="Курс HTML + CSS со скидкой", payload=f"groza_html:{c.from_user.id}", currency="XTR", prices=[LabeledPrice(label="HTML + CSS", amount=499)])
+    await c.answer()
+
+@router.callback_query(F.data == "pay_html_usdt")
+async def pay_html_usdt(c: CallbackQuery):
+    await c.message.edit_text("₿ HTML + CSS\n\nСтоимость по акции: 499 ₽\n\nКриптооплата для этого курса будет подключена отдельно. Обратитесь в поддержку для оплаты.", reply_markup=buttons([("⬅️ Назад", "html_course")]))
+    await c.answer()
+
+@router.callback_query(F.data == "paid_html")
+async def paid_html(c: CallbackQuery):
+    x = ensure(c.from_user.id); x.execute("INSERT INTO payments(user_id,method,status) VALUES(?,?,?)", (c.from_user.id, "card_html", "receipt_required")); x.commit()
+    await c.message.edit_text("💳 HTML + CSS за 499 ₽\n\nОплата картой принимается в KZT. Переведите сумму на реквизиты:\n" + CARD_DETAILS + "\n\nПосле перевода отправьте чек в этот чат.")
     await c.answer()
 
 
@@ -157,7 +182,7 @@ async def activate(c: CallbackQuery):
     x = ensure(c.from_user.id)
     x.execute("UPDATE users SET bonus=1 WHERE id=?", (c.from_user.id,))
     x.commit()
-    text = """🎁 Скидка 50% активирована!\n\nВ комплект входит:\n\n🐍 Python Developer — 30 уроков, практика, 3 проекта и итоговый Task Manager.\n\n🌐 HTML + CSS — полностью бесплатный бонусный курс по созданию сайтов: структура страниц, стили, блоки, формы и адаптивная вёрстка.\n\nПосле обучения вы сможете создавать Python-программы, автоматизировать задачи, собирать собственные проекты и делать сайты.\n\nИтоговая стоимость: 2 780 ₽"""
+    text = """🎁 Скидка активирована!\n\n🐍 Python Developer — 30 уроков, практика, 3 проекта и итоговый Task Manager.\n\n🎁 Бонус: AI для разработчиков — работа с ИИ, разбор ошибок, генерация идей и ускорение разработки.\n\nПосле обучения вы сможете создавать Python-программы и собственные проекты.\n\nИтоговая стоимость: 2 780 ₽"""
     await c.message.edit_text(
         text,
         reply_markup=buttons([("💳 Перейти к оплате", "pay"), ("⬅️ В меню", "home")]),
@@ -258,7 +283,9 @@ async def alternative_payment(c: CallbackQuery):
 
 @router.pre_checkout_query()
 async def pre_checkout(query: PreCheckoutQuery):
-    if query.currency == "XTR" and query.invoice_payload.startswith("groza_course:") and query.total_amount == STARS_PRICE:
+    valid_payload = query.invoice_payload.startswith("groza_course:") or query.invoice_payload.startswith("groza_html:")
+    expected_amount = 499 if query.invoice_payload.startswith("groza_html:") else STARS_PRICE
+    if query.currency == "XTR" and valid_payload and query.total_amount == expected_amount:
         await query.answer(ok=True)
     else:
         await query.answer(ok=False, error_message="Не удалось проверить параметры заказа.")
@@ -266,10 +293,11 @@ async def pre_checkout(query: PreCheckoutQuery):
 @router.message(F.successful_payment)
 async def successful_payment(m: Message):
     payment = m.successful_payment
-    if payment.currency != "XTR" or not payment.invoice_payload.startswith("groza_course:"):
+    if payment.currency != "XTR" or not (payment.invoice_payload.startswith("groza_course:") or payment.invoice_payload.startswith("groza_html:")):
         return
     x = ensure(m.from_user.id)
-    x.execute("INSERT INTO payments(user_id,method,status) VALUES(?,?,?)", (m.from_user.id, "Telegram Stars", "paid"))
+    product = "HTML + CSS" if payment.invoice_payload.startswith("groza_html:") else "Python Developer"
+    x.execute("INSERT INTO payments(user_id,method,status) VALUES(?,?,?)", (m.from_user.id, f"Telegram Stars — {product}", "paid"))
     x.execute("UPDATE users SET paid=1 WHERE id=?", (m.from_user.id,)); x.commit()
     await m.answer("✅ Оплата Stars подтверждена. Курс отправляется автоматически.")
     await m.answer("✅ Оплата подтверждена! Отправляю ZIP-архив курса.")
@@ -299,7 +327,7 @@ async def send_guide(target: Message):
 @router.message(F.content_type.in_({"photo", "document"}))
 async def receipt(m: Message):
     x = ensure(m.from_user.id)
-    row = x.execute("SELECT id FROM payments WHERE user_id=? AND method='card' AND status='receipt_required' ORDER BY id DESC LIMIT 1", (m.from_user.id,)).fetchone()
+    row = x.execute("SELECT id FROM payments WHERE user_id=? AND method IN ('card','card_html') AND status='receipt_required' ORDER BY id DESC LIMIT 1", (m.from_user.id,)).fetchone()
     if not row: return
     x.execute("UPDATE payments SET status='receipt_sent' WHERE id=?", (row[0],)); x.commit()
     await m.answer("✅ Чек получен. Я проверю перевод и выдам курс после подтверждения.")
