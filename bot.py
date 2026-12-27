@@ -173,6 +173,8 @@ async def pay_html_usdt(c: CallbackQuery):
 @router.callback_query(F.data == "paid_html")
 async def paid_html(c: CallbackQuery):
     x = ensure(c.from_user.id); x.execute("INSERT INTO payments(user_id,method,status) VALUES(?,?,?)", (c.from_user.id, "card_html", "receipt_required")); x.commit()
+    payment_id = x.execute("SELECT last_insert_rowid()").fetchone()[0]
+    await c.bot.send_message(ADMIN_ID, f"🧾 Новая заявка на HTML + CSS\nПользователь: {c.from_user.id}\nПлатёж: #{payment_id}\nСтатус: ожидается чек")
     await c.message.edit_text("💳 HTML + CSS за 499 ₽\n\nОплата картой принимается в KZT. Переведите сумму на реквизиты:\n" + CARD_DETAILS + "\n\nПосле перевода отправьте чек в этот чат.")
     await c.answer()
 
@@ -248,6 +250,8 @@ async def paid(c: CallbackQuery):
     x = ensure(c.from_user.id)
     x.execute("INSERT INTO payments(user_id,method,status) VALUES(?,?,?)", (c.from_user.id, "card", "receipt_required"))
     x.commit()
+    payment_id = x.execute("SELECT last_insert_rowid()").fetchone()[0]
+    await c.bot.send_message(ADMIN_ID, f"🧾 Новая заявка на оплату картой (KZT)\nПользователь: {c.from_user.id}\nПлатёж: #{payment_id}\nСтатус: ожидается чек")
     await c.message.edit_text("💳 Оплата картой (KZT)\n\n⚠️ Оплата в рублях временно недоступна.\nПереведите сумму в KZT на карту:\n" + CARD_DETAILS + "\n\nПосле перевода отправьте сюда фото или файл чека. Администратор проверит оплату и вручную подтвердит доступ к курсу.\n\nЕсли возникнут вопросы, обращайтесь в поддержку: " + SUPPORT)
     await c.answer()
 
