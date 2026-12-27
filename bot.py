@@ -203,10 +203,10 @@ async def promo(c: CallbackQuery):
 @router.callback_query(F.data == "pay")
 async def pay(c: CallbackQuery):
     await c.message.edit_text(
-        "💳 Оплата\n\nPython Developer + HTML + CSS\nСтоимость: 2 780 ₽",
+        "💳 Оплата\n\nPython Developer + HTML + CSS\n\n⚠️ Оплата в рублях временно недоступна.\nОплата картой принимается в KZT.",
         reply_markup=buttons(
             [
-                ("💳 Оплатить картой / СБП", "paid"),
+                ("💳 Банковская карта (KZT)", "paid"),
                 ("₿ Криптовалюта (USDT)", "pay_usdt"),
                 ("⭐ Telegram Stars", "pay_stars"),
                 ("⬅️ Назад", "courses"),
@@ -223,7 +223,7 @@ async def paid(c: CallbackQuery):
     x = ensure(c.from_user.id)
     x.execute("INSERT INTO payments(user_id,method,status) VALUES(?,?,?)", (c.from_user.id, "card", "receipt_required"))
     x.commit()
-    await c.message.edit_text("💳 Оплата картой\n\nПереведите 2 780 ₽ на карту:\n" + CARD_DETAILS + "\n\nПосле перевода отправьте сюда фото или файл чека. Администратор проверит оплату и вручную подтвердит доступ к курсу.\n\nЕсли возникнут вопросы, обращайтесь в поддержку: " + SUPPORT)
+    await c.message.edit_text("💳 Оплата картой (KZT)\n\n⚠️ Оплата в рублях временно недоступна.\nПереведите сумму в KZT на карту:\n" + CARD_DETAILS + "\n\nПосле перевода отправьте сюда фото или файл чека. Администратор проверит оплату и вручную подтвердит доступ к курсу.\n\nЕсли возникнут вопросы, обращайтесь в поддержку: " + SUPPORT)
     await c.answer()
 
 @router.callback_query(F.data.in_({"pay_usdt", "pay_stars"}))
@@ -491,7 +491,10 @@ async def main():
     app.router.add_get("/", lambda request: web.Response(text="GROZA IT bot is running"))
     base_url = os.getenv("RENDER_EXTERNAL_URL", "").rstrip("/")
     if not base_url:
-        raise RuntimeError("RENDER_EXTERNAL_URL is required for webhook mode")
+        print("Локальный режим: запускаю polling")
+        await bot.delete_webhook(drop_pending_updates=True)
+        await d.start_polling(bot)
+        return
     await bot.set_webhook(base_url + webhook_path, secret_token=webhook_secret or None)
     await web._run_app(app, host="0.0.0.0", port=port)
 
